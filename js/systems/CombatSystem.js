@@ -143,22 +143,30 @@ class CombatSystem {
     }
 
     _updateAimPoint() {
-        // 将鼠标坐标投射到地面平面
-        const ndc = this._screenToNDC(GameInput.mouse.x, GameInput.mouse.y);
-        this._raycaster.setFromCamera(ndc, this.game.camera.threeCamera);
-        // 平面跟随玩家高度
-        this._aimPlane.constant = -this.player.position.y;
-        const point = new THREE.Vector3();
-        if (this._raycaster.ray.intersectPlane(this._aimPlane, point)) {
-            this.aimPoint.copy(point);
+        // TPS视角：用屏幕中心（相机朝向）射线投射到地面/目标
+        const cam = this.game.camera.threeCamera;
+        this._raycaster.setFromCamera({ x: 0, y: 0 }, cam);  // 屏幕中心
+        // 先尝试射线命中敌人，否则投射地面
+        let aimTarget = null;
+        const enemyMeshes = this.enemies.filter(e => e.alive).map(e => e.mesh);
+        if (enemyMeshes.length > 0) {
+            const hits = this._raycaster.intersectObjects(enemyMeshes, true);
+            if (hits.length > 0) {
+                aimTarget = hits[0].point;
+            }
         }
-    }
-
-    _screenToNDC(x, y) {
-        return {
-            x: (x / window.innerWidth) * 2 - 1,
-            y: -(y / window.innerHeight) * 2 + 1
-        };
+        if (!aimTarget) {
+            // 投射到玩家高度的水平面
+            this._aimPlane.constant = -this.player.position.y - 1.0;
+            const point = new THREE.Vector3();
+            if (this._raycaster.ray.intersectPlane(this._aimPlane, point)) {
+                aimTarget = point;
+            } else {
+                // 兜底：相机前方 20 米
+                aimTarget = cam.position.clone().add(this._raycaster.ray.direction.clone().multiplyScalar(20));
+            }
+        }
+        this.aimPoint.copy(aimTarget);
     }
 
     _tryShoot(now) {
@@ -171,16 +179,19 @@ class CombatSystem {
         this.weapon.ammo--;
         this.lastShotTime = now;
 
-        // 计算射击方向（从玩家到瞄准点，加散布）
+        // TPS射击：子弹从角色枪口出发，飞向屏幕中心瞄准点
         const origin = this.player.position.clone();
         origin.y += 1.2;  // 枪口高度
+        // 略微往角色前方偏移，避免子弹被自身挡住
+        const facing = new THREE.Vector3(Math.sin(this.player.rotation.y), 0, Math.cos(this.player.rotation.y));
+        origin.add(facing.multiplyScalar(0.3));
 
         const target = this.aimPoint.clone();
-        target.y += 0.8;  // 瞄准胸部高度
 
         // 散布
         const spreadAmount = this.weapon.spread * (1 + this.accuracy * 8);
         target.x += (Math.random() - 0.5) * spreadAmount * 10;
+        target.y += (Math.random() - 0.5) * spreadAmount * 10;
         target.z += (Math.random() - 0.5) * spreadAmount * 10;
 
         const dir = target.sub(origin).normalize();

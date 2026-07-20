@@ -210,6 +210,7 @@ class Game {
         this.state = 'PLAYING';
         document.getElementById('main-menu').classList.add('hidden');
         document.getElementById('hud').classList.remove('hidden');
+        this.camera.setGamePlaying(true);
 
         this.playerState = {
             health: 100, maxHealth: 100,
@@ -257,6 +258,7 @@ class Game {
         this.state = 'PLAYING';
         document.getElementById('main-menu').classList.add('hidden');
         document.getElementById('hud').classList.remove('hidden');
+        this.camera.setGamePlaying(true);
 
         this.playerState.health = save.player.health;
         this.playerState.honor = save.player.honor;
@@ -275,12 +277,15 @@ class Game {
         if (this.state !== 'PLAYING') return;
         this.state = 'PAUSED';
         document.getElementById('pause-menu').classList.remove('hidden');
+        this.camera.setGamePlaying(false);
+        if (document.pointerLockElement) document.exitPointerLock();
     }
 
     resume() {
         if (this.state !== 'PAUSED') return;
         this.state = 'PLAYING';
         document.getElementById('pause-menu').classList.add('hidden');
+        this.camera.setGamePlaying(true);
         this.clock.getDelta();
     }
 
@@ -289,6 +294,8 @@ class Game {
         document.getElementById('pause-menu').classList.add('hidden');
         document.getElementById('hud').classList.add('hidden');
         document.getElementById('main-menu').classList.remove('hidden');
+        this.camera.setGamePlaying(false);
+        if (document.pointerLockElement) document.exitPointerLock();
     }
 
     saveGame() {
@@ -326,7 +333,8 @@ class Game {
             this._update(dt);
         } else if (this.state === 'MENU' || this.state === 'PAUSED') {
             this.weather.update(dt * 0.3);
-            this.camera.rotate(dt * 0.05);
+            // 菜单背景：相机绕小镇缓慢旋转展示
+            this.camera.targetYaw += dt * 0.08;
             this.camera.setTarget(0, 0, 0);
             this.camera.update(dt);
         }
@@ -446,6 +454,8 @@ class Game {
             this.player.position.y,
             this.player.position.z
         );
+        // 瞄准模式（战斗中右键）
+        this.camera.setAiming(this.combatSystem.isActive && GameInput.isMouseDown('right'));
         this.camera.update(dt);
 
         this.sunLight.target.position.copy(this.player.position);
@@ -608,7 +618,8 @@ class Game {
 
         window.addEventListener('wheel', (e) => {
             if (this.state !== 'PLAYING') return;
-            this.camera.zoomBy(e.deltaY > 0 ? 4 : -4);
+            // 滚轮控制相机距离
+            this.camera.distance = Math.max(3, Math.min(10, this.camera.distance + (e.deltaY > 0 ? 0.4 : -0.4)));
         });
     }
 }

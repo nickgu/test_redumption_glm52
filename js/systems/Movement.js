@@ -1,6 +1,7 @@
 /**
- * Movement.js —— 角色移动系统
- * 处理玩家移动（基于相机朝向的八方向）、奔跑、贴地、行走动画。
+ * Movement.js —— 角色移动系统（TPS越肩视角）
+ * WASD 基于相机朝向移动，角色面向移动方向。
+ * 鼠标控制相机旋转（指针锁定），角色跟随相机朝向。
  */
 import * as THREE from 'three';
 import { GameInput } from '../core/Input.js';
@@ -13,7 +14,7 @@ class MovementSystem {
 
         this.walkSpeed = 4.0;
         this.runSpeed = 7.5;
-        this.rotationSpeed = 12;
+        this.rotationSpeed = 14;
 
         this.velocity = new THREE.Vector3();
         this.facingAngle = 0;
@@ -28,8 +29,8 @@ class MovementSystem {
 
         const basis = this.camera.getMoveBasis();
         const worldDir = new THREE.Vector3();
-        worldDir.addScaledVector(basis.forward, -move.z);
-        worldDir.addScaledVector(basis.right, move.x);
+        worldDir.addScaledVector(basis.forward, -move.z);   // W=forward
+        worldDir.addScaledVector(basis.right, move.x);      // D=right
 
         const hasInput = move.magnitude > 0.01;
         this.isRunning = GameInput.isDown('ShiftLeft') || GameInput.isDown('ShiftRight');
@@ -40,13 +41,19 @@ class MovementSystem {
             this.velocity.x = worldDir.x * speed;
             this.velocity.z = worldDir.z * speed;
             this.isMoving = true;
+            // 角色面向移动方向
             this.facingAngle = Math.atan2(worldDir.x, worldDir.z);
         } else {
             this.velocity.x *= 0.8;
             this.velocity.z *= 0.8;
             this.isMoving = Math.hypot(this.velocity.x, this.velocity.z) > 0.1;
+            // 静止时面向相机朝向
+            if (!this.isMoving) {
+                this.facingAngle = this.camera.getFacingAngle();
+            }
         }
 
+        // 应用位移
         let newX = this.player.position.x + this.velocity.x * dt;
         let newZ = this.player.position.z + this.velocity.z * dt;
 
@@ -60,6 +67,7 @@ class MovementSystem {
         const groundY = this.terrain.getGroundHeight(newX, newZ);
         this.player.position.y = groundY;
 
+        // 平滑转向
         let angleDiff = this.facingAngle - this.player.rotation.y;
         while (angleDiff > Math.PI) angleDiff -= Math.PI * 2;
         while (angleDiff < -Math.PI) angleDiff += Math.PI * 2;
