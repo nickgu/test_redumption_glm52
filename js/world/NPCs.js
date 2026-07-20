@@ -72,6 +72,15 @@ class NPCManager {
         let closestDist = Infinity;
 
         for (const npc of this.npcs) {
+            // 时间条件检查（如玛丽安只在黄昏出现）
+            if (npc.config.condition && npc.config.condition.time === 'evening') {
+                const t = this.game.weather.getTime();
+                const isEvening = (t >= 0.68 && t <= 0.88);  // 黄昏到日落
+                npc.mesh.visible = isEvening;
+                if (npc.marker) npc.marker.visible = isEvening;
+                if (!isEvening) continue;  // 不可见时跳过互动检测
+            }
+
             // 标记浮动动画
             if (npc.marker && npc.marker.userData.marker) {
                 npc.marker.userData.marker.position.y = 1.5 + Math.sin(performance.now() * 0.003) * 0.15;

@@ -269,6 +269,8 @@ class Game {
             save.player.position.z
         );
         this.player.rotation.y = save.player.rotation;
+        // 同步 movement 的 facingAngle，防止下一帧被覆盖
+        if (this.movement) this.movement.facingAngle = save.player.rotation;
         this.hud.setObjective('继续你的旅程');
         this.hud.notify('已读取存档', 2000);
     }
@@ -370,6 +372,14 @@ class Game {
             return;
         }
 
+        // 商店打开时：暂停游戏更新（类似对话）
+        if (!document.getElementById('shop-ui').classList.contains('hidden')) {
+            this.weather.update(dt * 0.2);
+            this.camera.update(dt);
+            this._updateHUD();
+            return;
+        }
+
         this.timeLabel = this.weather.update(dt);
 
         // 移动：骑马时用马匹系统，否则普通移动
@@ -380,8 +390,8 @@ class Game {
             this.horseSystem.update(dt);  // 检查上马键
         }
 
-        // NPC 更新与互动检测（战斗中禁用）
-        if (!this.combatSystem.isActive) {
+        // NPC 更新与互动检测（战斗中、骑马时禁用）
+        if (!this.combatSystem.isActive && !this.horseSystem.isRiding) {
             this.npcManager.update(dt, this.player.position);
 
             // F 键互动
@@ -390,6 +400,10 @@ class Game {
                     this.npcManager.tryInteract();
                 }
             }
+        } else if (this.horseSystem.isRiding) {
+            // 骑马时隐藏互动提示
+            this.hud.hideInteractPrompt();
+            this.npcManager.nearbyNPC = null;
         }
 
         // 战斗触发检测：匪徒营地（第一章）

@@ -47,10 +47,7 @@ class MovementSystem {
             this.velocity.x *= 0.8;
             this.velocity.z *= 0.8;
             this.isMoving = Math.hypot(this.velocity.x, this.velocity.z) > 0.1;
-            // 静止时面向相机朝向
-            if (!this.isMoving) {
-                this.facingAngle = this.camera.getFacingAngle();
-            }
+            // 静止时保留当前朝向（不强制面向相机，避免存档朝向被覆盖）
         }
 
         // 应用位移

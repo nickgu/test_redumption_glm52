@@ -170,6 +170,8 @@ class CombatSystem {
     }
 
     _tryShoot(now) {
+        // 装填中、翻滚中禁止射击
+        if (this.isReloading || this.isRolling) return;
         if (this.weapon.ammo <= 0) {
             // 空仓，自动装填
             if (this.weapon.reserveAmmo > 0) this._startReload(now);
