@@ -50,9 +50,9 @@ class QuestSystem {
             this.game.dialogueSystem.flags.add(r.flag);
         }
 
-        // 激活后续任务
+        // 激活后续任务（同步，便于 flag 连锁完成）
         if (quest.data.next) {
-            setTimeout(() => this.activate(quest.data.next), 1500);
+            this.activate(quest.data.next);
         } else {
             this.game.hud.setObjective('暂无任务，自由探索');
         }

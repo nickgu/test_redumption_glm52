@@ -152,11 +152,11 @@
         <div class="dialogue-choices" id="dialogue-choices"></div>
     </div>
 
-    <!-- ES Module 映射：用 importmap 引入 Three.js -->
+    <!-- ES Module 映射：使用本地 Three.js（无需联网） -->
     <script type="importmap">
     {
         "imports": {
-            "three": "https://cdn.jsdelivr.net/npm/three@0.158.0/build/three.module.js"
+            "three": "./vendor/three.module.js"
         }
     }
     </script>

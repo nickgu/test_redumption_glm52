@@ -367,6 +367,12 @@ class CombatSystem {
 
         if (this.onEnemyKilled) this.onEnemyKilled(enemy);
 
+        // 科尔 Boss 被击败
+        if (enemy.isBoss || enemy === this.game.coleBoss) {
+            if (this.onColeDefeated) this.onColeDefeated();
+            return;  // 不触发全清，单独处理
+        }
+
         // 检查是否全清
         const aliveCount = this.enemies.filter(e => e.alive).length;
         if (aliveCount === 0) {

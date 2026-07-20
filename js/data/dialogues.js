@@ -525,6 +525,373 @@ export const dialogues = {
     },
 
     // ============================================================
+    // 第二章 —— 杰克·哈丁（红石牧场主）
+    // ============================================================
+    hardin_intro: {
+        id: 'hardin_intro',
+        start: 'greet',
+        nodes: {
+            greet: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '站住！你是谁？这片牧场是我的地盘。科尔的人最近常来骚扰，我见谁都提防。',
+                choices: [
+                    { text: '警长威廉斯让我来找你。', next: 'sheriff_sent', require: { flag: 'know_redstone' } },
+                    { text: '我在找科尔·麦卡利斯特的东西。', next: 'direct_ask' },
+                    { text: '玛丽安让我来的。', next: 'marian_sent', require: { flag: 'know_list' } },
+                ]
+            },
+            sheriff_sent: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '威廉斯？……行，警长派来的人我信得过。说吧，你想要什么？',
+                choices: [
+                    { text: '科尔在你这藏了东西，是什么？', next: 'reveal_list' },
+                    { text: '你知道科尔在哪吗？', next: 'knows_location' },
+                ]
+            },
+            direct_ask: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '科尔的东西？你是什么人？凭什么告诉你？',
+                choices: [
+                    { text: '他杀了我父亲。我有权知道。', next: 'sympathy', honor: 5, flag: 'revealed_motive' },
+                    { text: '不给我就抢。', next: 'threaten', honor: -15 },
+                ]
+            },
+            marian_sent: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '玛丽安？！她还活着？我以为她早死了。她让你来拿名单？',
+                choices: [
+                    { text: '是的。把名单给我。', next: 'reveal_list', flag: 'revealed_motive' },
+                ]
+            },
+            threaten: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '……哈。我在这片荒野活了五十年，吓不倒我。但你要是帮我对付科尔，名单给你。',
+                choices: [
+                    { text: '怎么帮？', next: 'reveal_list' },
+                ]
+            },
+            sympathy: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '你父亲……上帝。听着，科尔确实在我这藏了一份名单——上面是他所有的帮凶。我留着它保命。你要拿走它，得先帮我一件事。',
+                choices: [
+                    { text: '什么事？', next: 'reveal_list' },
+                ]
+            },
+            knows_location: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '科尔的据点在东北方的峡谷要塞，铜墙铁壁。先帮我解决眼前的麻烦，我给你名单和科尔的弱点。',
+                choices: [
+                    { text: '什么麻烦？', next: 'reveal_list' },
+                ]
+            },
+            reveal_list: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '科尔的打手今晚要来灭我的口。你帮我守住牧场，名单就是你的。怎么样？',
+                choices: [
+                    { text: '我帮你守。', next: 'accept_defend', honor: 10, flag: 'agreed_defend', quest: 'ch2_defend_ranch' },
+                    { text: '我只要名单，不趟这浑水。', next: 'refuse_defend', honor: -10 },
+                    { text: '报酬呢？', next: 'ask_reward_hardin' },
+                ]
+            },
+            ask_reward_hardin: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '名单、$60、还有科尔据点的密道地图。够不够？',
+                choices: [
+                    { text: '成交。', next: 'accept_defend', honor: 10, flag: 'agreed_defend', quest: 'ch2_defend_ranch' },
+                    { text: '太危险，算了。', next: 'refuse_defend' },
+                ]
+            },
+            accept_defend: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '好样的！他们会从北边来。先去准备——检查你的枪，装满弹。我会和你并肩作战。',
+                choices: [
+                    { text: '我会守住牧场。', next: 'END', action: 'end', flag: 'defend_ready' },
+                ]
+            },
+            refuse_defend: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '……随你。但你拿不到名单，也找不到科尔。改了主意再来找我。',
+                choices: [
+                    { text: '（离开）', next: 'END', action: 'end' },
+                ]
+            },
+            after_defend: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '我们做到了！这是答应你的——名单、赏金，还有科尔的密道地图。',
+                choices: [
+                    { text: '【查看名单】', next: 'read_list', action: 'reward', money: 60 },
+                ]
+            },
+            read_list: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '名单上有十几个名字。有些早就死了。但有一个名字让你血液凝固——警长威廉斯。三年前，他是科尔的同谋。',
+                choices: [
+                    { text: '警长？！不可能！', next: 'shocked', flag: 'know_sheriff_traitor' },
+                    { text: '……我早该猜到。', next: 'resigned', flag: 'know_sheriff_traitor' },
+                ]
+            },
+            shocked: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '名单是科尔亲笔。威廉斯当年帮科尔策划了黑水镇劫案，后来分赃不均反目成仇。他现在当警长，不过是赎罪罢了。',
+                choices: [
+                    { text: '我要回去质问他。', next: 'END', action: 'end', quest: 'ch2_return_town', flag: 'chapter2_complete' },
+                ]
+            },
+            resigned: {
+                speaker: '杰克·哈丁',
+                portrait: 'rancher',
+                text: '是啊……这世上谁也不干净。但威廉斯现在确实在追科尔，也许是赎罪，也许是灭口。你自己判断吧。回镇上去找他。',
+                choices: [
+                    { text: '我会的。谢了，杰克。', next: 'END', action: 'end', quest: 'ch2_return_town', flag: 'chapter2_complete', honor: 5 },
+                ]
+            },
+        }
+    },
+
+    // ============================================================
+    // 第三章 —— 玛丽安揭露真相
+    // ============================================================
+    marian_reveal: {
+        id: 'marian_reveal',
+        start: 'greet',
+        nodes: {
+            greet: {
+                speaker: '玛丽安',
+                portrait: 'mystery',
+                text: '你回来了。拿着名单？让我看看……上帝。威廉斯的名字在上面。现在你明白了吗？',
+                choices: [
+                    { text: '警长是科尔的同谋？', next: 'explain' },
+                    { text: '你早就知道？', next: 'knew_all_along', honor: -5 },
+                ]
+            },
+            explain: {
+                speaker: '玛丽安',
+                portrait: 'mystery',
+                text: '三年前，威廉斯、科尔、还有你父亲，本是同一伙人。你父亲想退出，科尔杀了他，威廉斯却假装追凶当了警长。他不是在赎罪，他是在保护自己。',
+                choices: [
+                    { text: '那我现在该怎么办？', next: 'what_now' },
+                    { text: '我要去杀了他。', next: 'kill_sheriff', honor: -15 },
+                ]
+            },
+            knew_all_along: {
+                speaker: '玛丽安',
+                portrait: 'mystery',
+                text: '是的，我早就知道。我曾是科尔的人，这些我都看在眼里。我没说，是怕你不信。但现在名单在手，你该信了。',
+                choices: [
+                    { text: '那现在怎么办？', next: 'what_now' },
+                ]
+            },
+            what_now: {
+                speaker: '玛丽安',
+                portrait: 'mystery',
+                text: '你有两个选择。一，去质问威廉斯，逼他表态——他若真心悔改，会帮你打科尔。二，跟我走，我带你绕过警长，直取科尔。但科尔都必须死。',
+                choices: [
+                    { text: '我去质问警长。', next: 'END', action: 'end', quest: 'ch3_sheriff_confront', flag: 'chose_ask_sheriff' },
+                    { text: '我跟你走。', next: 'follow_marian', honor: 5, flag: 'chose_follow_marian' },
+                ]
+            },
+            kill_sheriff: {
+                speaker: '玛丽安',
+                portrait: 'mystery',
+                text: '冷静。杀威廉斯解决不了问题，只会让科尔渔利。先去质问他，看他怎么表态。他若仍与科尔勾结，再动手不迟。',
+                choices: [
+                    { text: '好吧，我去质问他。', next: 'END', action: 'end', quest: 'ch3_sheriff_confront', flag: 'chose_ask_sheriff' },
+                ]
+            },
+            follow_marian: {
+                speaker: '玛丽安',
+                portrait: 'mystery',
+                text: '好。我知道科尔据点的密道——杰克给你的地图应该也标了。先去整备装备，然后我们出发。这一去，就没有回头路了。',
+                choices: [
+                    { text: '我准备好了。', next: 'END', action: 'end', quest: 'ch3_sheriff_confront', flag: 'chose_side' },
+                ]
+            },
+        }
+    },
+
+    // ============================================================
+    // 第三章 —— 质问警长
+    // ============================================================
+    sheriff_confront: {
+        id: 'sheriff_confront',
+        start: 'greet',
+        nodes: {
+            greet: {
+                speaker: '警长威廉斯',
+                portrait: 'sheriff',
+                text: '你回来了！红石牧场怎么样？杰克·哈丁还好吗？',
+                choices: [
+                    { text: '别装了，威廉斯。我看到了名单。', next: 'confront', require: { flag: 'know_sheriff_traitor' } },
+                    { text: '名单上有你的名字。', next: 'confront', require: { flag: 'know_sheriff_traitor' } },
+                ]
+            },
+            confront: {
+                speaker: '警长威廉斯',
+                portrait: 'sheriff',
+                text: '……名单。原来科尔真的留着那东西。好吧，孩子。你都知道了。想听我解释，还是直接开枪？',
+                choices: [
+                    { text: '解释。', next: 'explain', honor: 10 },
+                    { text: '你害死了我父亲！', next: 'accuse', honor: -10 },
+                ]
+            },
+            explain: {
+                speaker: '警长威廉斯',
+                portrait: 'sheriff',
+                text: '三年前，我穷得走投无路，跟了科尔。黑水镇劫案，我望风。但当晚科尔杀红了眼，连你父亲都杀了——你父亲本是我最好的朋友。那一晚我叛变了，带着徽章追杀科尔，三年了。',
+                choices: [
+                    { text: '你为什么不自首？', next: 'why_no_surrender' },
+                    { text: '我凭什么信你改了？', next: 'why_trust' },
+                ]
+            },
+            accuse: {
+                speaker: '警长威廉斯',
+                portrait: 'sheriff',
+                text: '你父亲的死……是我这辈子最大的罪。我望风时不知道科尔要杀人。事后我拼了命追他，三年，就是为了赎这点罪。你要开枪，我绝不还手。但科尔才是真凶。',
+                choices: [
+                    { text: '我怎么知道你不是演双簧？', next: 'why_trust' },
+                    { text: '……先解决科尔再说。', next: 'ally', honor: 15 },
+                ]
+            },
+            why_no_surrender: {
+                speaker: '警长威廉斯',
+                portrait: 'sheriff',
+                text: '自首？进了监狱，谁来追科尔？我用这身徽章赎罪，比蹲大牢有用。但你若要我自首，科尔死之后，我跟你去。',
+                choices: [
+                    { text: '好。先一起解决科尔。', next: 'ally', honor: 15 },
+                    { text: '我不信你。我自己去。', next: 'go_solo', honor: -5 },
+                ]
+            },
+            why_trust: {
+                speaker: '警长威廉斯',
+                portrait: 'sheriff',
+                text: '你没法完全信我，我懂。但你看这镇子——三年我挡住了科尔多少次报复？我若是同谋，这镇早被屠了。让我用行动证明：和我一起打科尔。',
+                choices: [
+                    { text: '好，我信你一次。', next: 'ally', honor: 15, flag: 'chose_sheriff_side' },
+                    { text: '不，我一个人去。', next: 'go_solo' },
+                ]
+            },
+            ally: {
+                speaker: '警长威廉斯',
+                portrait: 'sheriff',
+                text: '谢谢你给孩子一次机会。科尔的据点在东北峡谷，我召集了几个可信的帮手。你先去整备——弹药、武器、马匹，都要最好的。准备好了来找我。',
+                choices: [
+                    { text: '明白。', next: 'END', action: 'end', flag: 'chose_side', quest: 'ch4_prepare_assault' },
+                ]
+            },
+            go_solo: {
+                speaker: '警长威廉斯',
+                portrait: 'sheriff',
+                text: '……一个人去送死，那是你自己的选择。但镇上的门永远为你开着。准备好了再来。',
+                choices: [
+                    { text: '（离开）', next: 'END', action: 'end', flag: 'chose_side', quest: 'ch4_prepare_assault' },
+                ]
+            },
+        }
+    },
+
+    // ============================================================
+    // 第四章 —— 备战完成后，盟友发话
+    // ============================================================
+    assault_ready: {
+        id: 'assault_ready',
+        start: 'greet',
+        nodes: {
+            greet: {
+                speaker: '警长威廉斯',
+                portrait: 'sheriff',
+                text: '准备好了？科尔的据点防守森严，但杰克给的密道地图能让我们绕过正门。这一战，不是你死就是我亡。',
+                choices: [
+                    { text: '出发。', next: 'END', action: 'end', flag: 'ready_for_assault', quest: 'ch4_assault_stronghold' },
+                    { text: '我还要再准备一下。', next: 'wait' },
+                ]
+            },
+            wait: {
+                speaker: '警长威廉斯',
+                portrait: 'sheriff',
+                text: '行。买好弹药，磨快刀。准备好了再来。',
+                choices: [
+                    { text: '（离开）', next: 'END', action: 'end' },
+                ]
+            },
+        }
+    },
+
+    // ============================================================
+    // 第五章 —— 击败科尔后的最终抉择
+    // ============================================================
+    cole_finale: {
+        id: 'cole_finale',
+        start: 'greet',
+        nodes: {
+            greet: {
+                speaker: '旁白',
+                portrait: 'default',
+                text: '科尔·麦卡利斯特倒在了血泊中。他的帝国，他的罪恶，都随着这一枪终结。你站在他的尸体旁，手中握着决定一切的权力。',
+                choices: [
+                    { text: '【查看科尔尸体】', next: 'check_body' },
+                ]
+            },
+            check_body: {
+                speaker: '旁白',
+                portrait: 'default',
+                text: '科尔怀里有一封信，还有一袋金币。你环顾四周——你的盟友正看着你，等待你的决定。',
+                choices: [
+                    { text: '拿走金币，离开。', next: 'ending_greedy', honor: -20 },
+                    { text: '烧掉名单，让过去过去。', next: 'ending_peace', honor: 20, flag: 'finale_choice' },
+                    { text: '把名单交给警长，让法律审判。', next: 'ending_justice', honor: 10, flag: 'finale_choice', require: { flag: 'chose_sheriff_side' } },
+                    { text: '当众处决所有帮凶，以儆效尤。', next: 'ending_ruthless', honor: -40, flag: 'finale_choice' },
+                ]
+            },
+            ending_greedy: {
+                speaker: '旁白',
+                portrait: 'default',
+                text: '你拿走了金币，消失在荒野中。复仇结束了，但你的心却空了。金币花光的那天，你成了另一个科尔。荒野记住了你的名字——却不是用敬意。',
+                choices: [
+                    { text: '【结局：贪婪之路】', next: 'END', action: 'end', flag: 'ending_greedy' },
+                ]
+            },
+            ending_peace: {
+                speaker: '旁白',
+                portrait: 'default',
+                text: '你点燃了名单。火焰吞噬了所有名字，也吞噬了仇恨的循环。黑水镇的人们在和平中生活。你骑马离去，成了无名的好人——这才是真正的救赎。',
+                choices: [
+                    { text: '【结局：救赎之路】', next: 'END', action: 'end', flag: 'ending_peace' },
+                ]
+            },
+            ending_justice: {
+                speaker: '旁白',
+                portrait: 'default',
+                text: '名单交给了警长。帮凶们一个个被绳之以法，包括威廉斯自己——他信守承诺，在审判时认罪。正义虽迟但到。你成了黑水镇的英雄。',
+                choices: [
+                    { text: '【结局：正义之路】', next: 'END', action: 'end', flag: 'ending_justice' },
+                ]
+            },
+            ending_ruthless: {
+                speaker: '旁白',
+                portrait: 'default',
+                text: '你成了荒野的新霸主。帮凶们倒在你的枪下，恐惧笼罩着每座小镇。你拥有了科尔的一切——包括他的孤独。复仇吞噬了你。',
+                choices: [
+                    { text: '【结局：暴君之路】', next: 'END', action: 'end', flag: 'ending_ruthless' },
+                ]
+            },
+        }
+    },
+
+    // ============================================================
     // 通用：NPC闲聊（无剧情时）
     // ============================================================
     generic_idle: {

@@ -65,6 +65,22 @@ export const npcConfigs = {
         color: { shirt: 0x3B4A6B, pants: 0x2a2a3e, skin: 0xE8B890, hat: null, veil: true },
         condition: { time: 'evening' },  // 只在黄昏出现
     },
+
+    // ============================================================
+    // 第二章 NPC —— 红石牧场
+    // ============================================================
+    jack_hardin: {
+        id: 'jack_hardin',
+        name: '杰克·哈丁',
+        role: '牧场主',
+        position: { x: -42, z: 8 },
+        building: 'ranch_house',
+        model: 'rancher',
+        dialogue: 'hardin_intro',
+        interactText: '与杰克·哈丁交谈',
+        portrait: 'rancher',
+        color: { shirt: 0x8B5A2B, pants: 0x4A3522, skin: 0xC4966A, hat: 0x5C3A21, hatType: 'cowboy' },
+    },
 };
 
 export default npcConfigs;

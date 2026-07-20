@@ -11,6 +11,8 @@ import SaveSystem from './SaveSystem.js';
 import Terrain from '../world/Terrain.js';
 import Town from '../world/Towns.js';
 import BanditCamp from '../world/BanditCamp.js';
+import RedstoneRanch from '../world/RedstoneRanch.js';
+import ColeStronghold from '../world/ColeStronghold.js';
 import NPCManager from '../world/NPCs.js';
 import WeatherSystem from '../world/Weather.js';
 import MovementSystem from '../systems/Movement.js';
@@ -46,6 +48,12 @@ class Game {
         this.combatUI = null;
         this.banditCamp = null;
         this.combatTriggered = false;
+        this.redstoneRanch = null;
+        this.coleStronghold = null;
+        this.ranchBattleTriggered = false;
+        this.strongholdBattleTriggered = false;
+        this.coleBoss = null;
+        this.coleDefeated = false;
         this.economy = null;
         this.horseSystem = null;
         this.shopUI = null;
@@ -147,6 +155,8 @@ class Game {
         this.terrain = new Terrain(this.scene);
         this.town = new Town(this.scene, this.terrain);
         this.banditCamp = new BanditCamp(this.scene, this.terrain);
+        this.redstoneRanch = new RedstoneRanch(this.scene, this.terrain);
+        this.coleStronghold = new ColeStronghold(this.scene, this.terrain);
         this.weather = new WeatherSystem(this.scene, this.sunLight, this.ambientLight, this.hemiLight);
     }
 
@@ -170,8 +180,9 @@ class Game {
         this.horseSystem = new HorseSystem(this);
         this.shopUI = new ShopUI(this, this.economy);
 
-        // 战斗系统回调
-        this.combatSystem.onAllCleared = () => this._onCampCleared();
+        // 战斗系统回调：根据当前场景决定清除后的处理
+        this.combatSystem.onAllCleared = () => this._onCombatCleared();
+        this.combatSystem.onColeDefeated = () => this._onColeDefeated();
 
         // 对话系统的动作回调：打开商店/升级
         this.dialogueSystem.onAction = (action) => {
@@ -209,6 +220,10 @@ class Game {
         this.questSystem.activeQuests = new Map();
         this.questSystem.completedQuests = new Set();
         this.combatTriggered = false;
+        this.ranchBattleTriggered = false;
+        this.strongholdBattleTriggered = false;
+        this.coleDefeated = false;
+        this.coleBoss = null;
         if (this.combatSystem.isActive) {
             this.combatSystem.deactivate();
             this.combatUI.hide();
@@ -369,7 +384,7 @@ class Game {
             }
         }
 
-        // 战斗触发检测：玩家接近匪徒营地且已接任务
+        // 战斗触发检测：匪徒营地（第一章）
         if (!this.combatTriggered &&
             this.questSystem.isActive('ch1_clear_camp')) {
             const camp = this.banditCamp.center;
@@ -382,15 +397,49 @@ class Game {
             }
         }
 
+        // 战斗触发检测：红石牧场夜袭（第二章）
+        if (!this.ranchBattleTriggered &&
+            this.dialogueSystem.hasFlag('defend_ready') &&
+            this.questSystem.isActive('ch2_defend_ranch')) {
+            // 接受防守后，靠近牧场中心或等几秒自动触发
+            const ranch = this.redstoneRanch.center;
+            const distToRanch = Math.hypot(
+                this.player.position.x - ranch.x,
+                this.player.position.z - ranch.z
+            );
+            if (distToRanch < 12) {
+                this._triggerRanchBattle();
+            }
+        }
+
+        // 战斗触发检测：科尔据点（第四章）
+        if (!this.strongholdBattleTriggered &&
+            this.questSystem.isActive('ch4_assault_stronghold')) {
+            const sh = this.coleStronghold.center;
+            const distToSH = Math.hypot(
+                this.player.position.x - sh.x,
+                this.player.position.z - sh.z
+            );
+            if (distToSH < 16) {
+                this._triggerStrongholdBattle();
+            }
+        }
+
         // 战斗系统更新
         if (this.combatSystem.isActive) {
             this.combatSystem.update(dt);
             this.enemyManager.update(dt, this.player.position);
+            // 科尔 Boss 更新
+            if (this.coleBoss && this.coleBoss.alive) {
+                this.enemyManager.update.call(this.enemyManager, dt, this.player.position);
+            }
             this.combatUI.update();
         }
 
-        // 营地动态效果（篝火）
+        // 场景动态效果（篝火、风车等）
         this.banditCamp.update(dt);
+        this.redstoneRanch.update(dt);
+        this.coleStronghold.update(dt);
 
         this.camera.setTarget(
             this.player.position.x,
@@ -432,17 +481,112 @@ class Game {
     _onCampCleared() {
         this.hud.notify('矿井已肃清！回镇上找警长。', 4000);
         this.hud.setObjective('向警长威廉斯汇报');
-        // 标记任务可完成
         this.dialogueSystem.flags.add('mission_complete');
-        // 完成清剿任务
         if (this.questSystem.isActive('ch1_clear_camp')) {
             this.questSystem.complete('ch1_clear_camp');
         }
-        // 停用战斗
         setTimeout(() => {
             this.combatSystem.deactivate();
             this.combatUI.hide();
         }, 2000);
+    }
+
+    /** 触发红石牧场夜袭战斗（第二章） */
+    _triggerRanchBattle() {
+        this.ranchBattleTriggered = true;
+        const positions = this.redstoneRanch.getEnemyPositions();
+        this.enemyManager.spawnAt(positions);
+        this._startCombat('夜袭！科尔的打手来了！', '击退袭击者，守住牧场');
+    }
+
+    /** 触发科尔据点战斗（第四章） */
+    _triggerStrongholdBattle() {
+        this.strongholdBattleTriggered = true;
+        const positions = this.coleStronghold.getEnemyPositions();
+        this.enemyManager.spawnAt(positions);
+        this._startCombat('攻入据点！', '消灭据点守卫');
+    }
+
+    /** 通用战斗启动 */
+    _startCombat(notifyText, objectiveText) {
+        this.combatSystem.activate(this.enemyManager.enemies);
+        this.combatUI.show();
+        this.hud.notify(notifyText, 3000);
+        this.hud.setObjective(objectiveText);
+        this.economy.syncWeaponToCombat();
+        this.combatSystem.weapon.ammo = this.combatSystem.weapon.magazineSize;
+        this.combatSystem.weapon.reserveAmmo = Math.max(24, this.combatSystem.weapon.reserveAmmo);
+        this.playerState.health = this.playerState.maxHealth;
+    }
+
+    /** 通用：战斗清除完成，根据当前任务决定后续 */
+    _onCombatCleared() {
+        // 第一章：匪徒营地
+        if (this.combatTriggered && !this.dialogueSystem.hasFlag('mission_complete')) {
+            this._onCampCleared();
+            return;
+        }
+        // 第二章：牧场夜袭
+        if (this.ranchBattleTriggered && this.questSystem.isActive('ch2_defend_ranch')) {
+            this.hud.notify('牧场守住了！找杰克·哈丁拿名单。', 4000);
+            this.hud.setObjective('从杰克·哈丁处取得名单');
+            this.dialogueSystem.flags.add('ranch_defended');
+            this.questSystem.complete('ch2_defend_ranch');
+            setTimeout(() => {
+                this.combatSystem.deactivate();
+                this.combatUI.hide();
+            }, 2000);
+            return;
+        }
+        // 第四章：据点守卫清完后，完成据点任务，生成科尔 Boss
+        if (this.strongholdBattleTriggered && !this.coleDefeated && !this.coleBoss) {
+            if (this.questSystem.isActive('ch4_assault_stronghold')) {
+                this.questSystem.complete('ch4_assault_stronghold');
+            }
+            this._spawnColeBoss();
+            return;
+        }
+    }
+
+    /** 生成科尔 Boss */
+    _spawnColeBoss() {
+        this.hud.notify('科尔·麦卡利斯特出现了！', 3500);
+        this.hud.setObjective('击败科尔·麦卡利斯特');
+        const pos = this.coleStronghold.getColePosition();
+        // 用 EnemyManager 创建科尔（高血量、高伤害、快射速）
+        this.enemyManager.spawnAt([{
+            x: pos.x, z: pos.z, health: pos.health,
+            patrolRadius: 3
+        }]);
+        // 强化科尔
+        const cole = this.enemyManager.enemies[0];
+        if (cole) {
+            cole.mesh.scale.set(1.15, 1.15, 1.15);  // 体型更大
+            cole.shotInterval = 0.9;  // 射速快
+            cole.aimAccuracy = 0.6;   // 精度高
+            cole.moveSpeed = 3.5;
+            cole.isBoss = true;       // Boss 标记
+            this.coleBoss = cole;
+        }
+        this.combatSystem.enemies = this.enemyManager.enemies;
+        this.combatSystem.activate(this.enemyManager.enemies);
+        this.combatUI.show();
+    }
+
+    /** 科尔被击败，进入结局 */
+    _onColeDefeated() {
+        this.coleDefeated = true;
+        this.hud.notify('科尔倒下了...', 3000);
+        // 完成第四章，进入第五章
+        if (this.questSystem.isActive('ch4_confront_cole')) {
+            this.questSystem.complete('ch4_confront_cole');
+        }
+        setTimeout(() => {
+            this.combatSystem.deactivate();
+            this.combatUI.hide();
+            // 触发结局对话
+            this.dialogueSystem.start('cole_finale', null);
+        }, 2500);
     }
 
     _updateHUD() {
